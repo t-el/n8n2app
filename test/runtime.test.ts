@@ -109,13 +109,19 @@ describe("GitHub Issue Digest (hoisted Config, HTTP, Loop, Wait, Aggregate)", ()
   });
 });
 
-describe("Daily HN Digest (Schedule, RSS, Limit, Code, Gmail, TODO stub)", () => {
-  it("sends an HTML email and passes through the unsupported Notion node", async () => {
+describe("Daily HN Digest (Schedule, RSS, Limit, Code, Gmail, Notion)", () => {
+  it("sends an HTML email and creates a Notion database page", async () => {
     process.env.GOOGLE_ACCESS_TOKEN = "ya29.test";
+    process.env.NOTION_TOKEN = "secret_test";
     const items = Array.from({ length: 12 }, (_, i) => "<item><title>Story " + i + " &amp; more</title><link>https://n/" + i + "</link><pubDate>Tue, 10 Jun 2025 10:00:00 GMT</pubDate></item>").join("");
     const m = mockFetch([
       [/hnrss\.org/, () => "<rss><channel>" + items + "</channel></rss>"],
       [/gmail\.googleapis\.com/, () => ({ id: "m1", threadId: "t1", labelIds: ["SENT"] })],
+      [/api\.notion\.com\/v1\/databases\//, () => ({ object: "database", properties: { Name: { id: "t", type: "title", title: {} } } })],
+      [/api\.notion\.com\/v1\/pages$/, (c) => ({
+        object: "page", id: "page-1", url: "https://www.notion.so/page-1",
+        properties: { Name: { type: "title", title: [{ plain_text: c.body.properties.Name.title[0].text.content, text: { content: c.body.properties.Name.title[0].text.content } }] } },
+      })],
     ]);
     vi.stubGlobal("fetch", m.fn);
     const r = await rss.rt.runWorkflow(rss.wf).done;
@@ -128,7 +134,14 @@ describe("Daily HN Digest (Schedule, RSS, Limit, Code, Gmail, TODO stub)", () =>
     const html = Buffer.from(raw.split("\r\n\r\n")[1], "base64").toString("utf8");
     expect(html.match(/<li>/g)).toHaveLength(10);
     expect(html).toContain("Story 0 & more");
-    expect(r.record.steps.find((s: any) => s.node === "Save to Notion").status).toBe("todo");
+    const notion = m.calls.find((c) => c.method === "POST" && /api\.notion\.com\/v1\/pages$/.test(c.url))!;
+    expect(notion.headers.authorization).toBe("Bearer secret_test");
+    expect(notion.headers["notion-version"]).toBeTruthy();
+    expect(notion.body.parent).toEqual({ database_id: "abc123" });
+    expect(notion.body.properties.Name.title[0].text.content).toMatch(/^HN digest/);
+    const notionStep = r.record.steps.find((s: any) => s.node === "Save to Notion");
+    expect(notionStep?.status).toBe("success");
+    expect(notionStep?.output?.[0]).toMatchObject({ id: "page-1", name: expect.stringMatching(/^HN digest/) });
   });
 });
 
