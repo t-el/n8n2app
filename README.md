@@ -96,7 +96,7 @@ One clean page with light and dark mode:
 | **Triggers** | Webhook · Schedule Trigger / Cron · Manual Trigger · Form Trigger · Telegram Trigger · Chat Trigger · Execute Workflow Trigger |
 | **Core** | HTTP Request (v1–v4, auth, query, headers, JSON/form/raw bodies) · Code (JavaScript, both modes) · Function / Function Item · IF · Switch (rules & expression) · Filter · Edit Fields / Set (all versions, dot notation, raw JSON) · Merge (append, by position, by fields, all combinations, choose branch) · Split in Batches / Loop Over Items · Wait · Respond to Webhook · Limit · Split Out · Aggregate · Sort · No-Op · RSS Read |
 | **AI** | OpenAI (message a model, JSON output, image generation) · Basic LLM Chain · AI Agent (as a single LLM call) with an OpenAI Chat Model. Works with any OpenAI-compatible API through `OPENAI_BASE_URL` (OpenRouter, Groq, Ollama…) |
-| **Apps** | Slack (post message) · Gmail (send) · Google Sheets (append, append or update, read, clear) · Telegram (send message/photo/document, chat action, edit, answer callback) · Airtable (create, search, get, update, upsert, delete) |
+| **Apps** | Slack (post message) · Gmail (send) · Google Sheets (append, append or update, read, clear) · Telegram (send message/photo/document, chat action, edit, answer callback) · Airtable (create, search, get, update, upsert, delete) · Notion (database page create/get/update, page create/get) |
 | **Anything else** | becomes a TODO stub with a warning. [Request a node →](https://github.com/t-el/n8n2app/issues/new?template=node-request.md) |
 
 **Expressions:** `{{ $json.x }}`, `$('Node').item.json` / `.first()` / `.last()` / `.all()`, `$node["Name"].json`, `$input`, `$now` / `$today` (Luxon), `$env`, `$vars`, `$execution`, `$workflow`, `$itemIndex` and any plain JavaScript inside `{{ }}`.
@@ -201,9 +201,9 @@ await generate(json, { out: "./app", title: "My App", ui: true });
 ## Roadmap
 
 - [x] Webhook, Schedule, Manual, Form and Telegram triggers
-- [x] Core nodes, OpenAI / LLM chain, Slack, Gmail, Sheets, Telegram, Airtable
+- [x] Core nodes, OpenAI / LLM chain, Slack, Gmail, Sheets, Telegram, Airtable, Notion
 - [x] Config hoisting + Settings UI
-- [ ] More apps: Notion, Discord, HubSpot, Postgres, Supabase, Stripe
+- [ ] More apps: Discord, HubSpot, Postgres, Supabase, Stripe
 - [ ] AI Agent tools (HTTP / Code tools as function calls)
 - [ ] Binary data (files, images)
 - [ ] Sub-workflows (Execute Workflow)

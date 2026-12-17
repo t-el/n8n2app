@@ -260,6 +260,78 @@ export const airtable = {
   },
 };
 
+/* ---------- Notion ---------- */
+
+const notionVersion = () => env("NOTION_VERSION") || "2022-06-28";
+const notionBase = () => (env("NOTION_API_URL") || "https://api.notion.com/v1").replace(/\/$/, "");
+const notionAuth = () => ({ type: "bearer" as const, token: requireEnv("NOTION_TOKEN") });
+const notionId = (v: unknown) => {
+  const s = String(v ?? "").trim();
+  const hex = /([a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i.exec(s)?.[1];
+  if (!hex) return s;
+  const bare = hex.replace(/-/g, "");
+  return bare.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+};
+async function notionHttp(method: string, path: string, body?: unknown) {
+  return http({ method, url: notionBase() + path, body, auth: notionAuth(), headers: { "Notion-Version": notionVersion() } });
+}
+const rich = (content: unknown) => [{ text: { content: content == null ? "" : str(content) } }];
+function simplifyPage(page: any) {
+  if (!page || page.object !== "page") return page;
+  const flat: Record<string, unknown> = {};
+  let name = "";
+  for (const [k, p] of Object.entries(page.properties ?? {}) as [string, any][]) {
+    const t = p?.type;
+    if (t === "title") {
+      name = (p.title ?? []).map((x: any) => x.plain_text ?? x.text?.content ?? "").join("");
+      flat[k] = name;
+    } else if (t === "rich_text") flat[k] = (p.rich_text ?? []).map((x: any) => x.plain_text ?? x.text?.content ?? "").join("");
+    else if (t === "select" || t === "status") flat[k] = p[t]?.name ?? null;
+    else if (t === "multi_select") flat[k] = (p.multi_select ?? []).map((x: any) => x.name);
+    else if (["email", "url", "phone_number", "number", "checkbox", "created_time", "last_edited_time"].includes(t)) flat[k] = p[t];
+    else if (t === "date") flat[k] = p.date;
+    else flat[k] = p?.[t];
+  }
+  return { id: page.id, url: page.url, name, ...flat };
+}
+async function titleKey(databaseId: string): Promise<string> {
+  const db = await notionHttp("GET", "/databases/" + databaseId);
+  return Object.keys(db.properties ?? {}).find((k) => db.properties[k]?.type === "title") ?? "Name";
+}
+
+export const notion = {
+  async createDatabasePage(o: { databaseId: unknown; title?: unknown; properties?: Record<string, unknown>; simple?: boolean }) {
+    const databaseId = notionId(o.databaseId);
+    const properties: Record<string, unknown> = { ...(o.properties ?? {}) };
+    const hasTitle = Object.values(properties).some((p: any) => p && typeof p === "object" && "title" in p);
+    if (!hasTitle && o.title != null && o.title !== "") properties[await titleKey(databaseId)] = { title: rich(o.title) };
+    const page = await notionHttp("POST", "/pages", { parent: { database_id: databaseId }, properties });
+    return o.simple === false ? page : simplifyPage(page);
+  },
+  async updateDatabasePage(o: { pageId: unknown; title?: unknown; properties?: Record<string, unknown>; simple?: boolean }) {
+    const pageId = notionId(o.pageId);
+    const properties: Record<string, unknown> = { ...(o.properties ?? {}) };
+    if (o.title != null && o.title !== "" && !Object.values(properties).some((p: any) => p && typeof p === "object" && "title" in p)) {
+      const cur = await notionHttp("GET", "/pages/" + pageId);
+      const key = Object.keys(cur.properties ?? {}).find((k) => cur.properties[k]?.type === "title") ?? "Name";
+      properties[key] = { title: rich(o.title) };
+    }
+    const page = await notionHttp("PATCH", "/pages/" + pageId, { properties });
+    return o.simple === false ? page : simplifyPage(page);
+  },
+  async getPage(o: { pageId: unknown; simple?: boolean }) {
+    const page = await notionHttp("GET", "/pages/" + notionId(o.pageId));
+    return o.simple === false ? page : simplifyPage(page);
+  },
+  async createPage(o: { pageId: unknown; title?: unknown; simple?: boolean }) {
+    const page = await notionHttp("POST", "/pages", {
+      parent: { page_id: notionId(o.pageId) },
+      properties: { title: { title: rich(o.title ?? "") } },
+    });
+    return o.simple === false ? page : simplifyPage(page);
+  },
+};
+
 /* ---------- RSS / Atom ---------- */
 
 const decode = (s: string) =>

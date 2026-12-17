@@ -686,7 +686,106 @@ const C: Record<string, Converter> = {
     if (op === "read") return g.each("airtable.get({ " + base + ", " + table + ", id: " + g.p("id", "") + " })");
     return todo("Airtable (v1) " + op + " is not supported yet");
   },
+
+  [B + "notion"]: (g) => {
+    const p = g.params;
+    const res = p.resource ?? "page";
+    const op = p.operation ?? "create";
+    g.env("NOTION_TOKEN", "Notion internal integration token (secret_...)");
+    g.imp("notion");
+    const simple = p.simple === false ? ", simple: false" : "";
+    const props = notionProperties(g);
+    if (res === "databasePage" && op === "create") {
+      const parts = ["databaseId: " + g.v(p.databaseId ?? "")];
+      if (p.title !== undefined && p.title !== "") parts.push("title: " + g.p("title", ""));
+      if (props !== "{}") parts.push("properties: " + props);
+      if (p.simple === false) parts.push("simple: false");
+      return g.each("notion.createDatabasePage({ " + parts.join(", ") + " })");
+    }
+    if (res === "databasePage" && op === "update") {
+      const parts = ["pageId: " + g.v(p.pageId ?? "")];
+      if (p.title !== undefined && p.title !== "") parts.push("title: " + g.p("title", ""));
+      if (props !== "{}") parts.push("properties: " + props);
+      if (p.simple === false) parts.push("simple: false");
+      return g.each("notion.updateDatabasePage({ " + parts.join(", ") + " })");
+    }
+    if (res === "databasePage" && op === "get") return g.each("notion.getPage({ pageId: " + g.v(p.pageId ?? "") + simple + " })");
+    if (res === "page" && op === "create") {
+      const parts = ["pageId: " + g.v(p.pageId ?? ""), "title: " + g.p("title", "")];
+      if (p.simple === false) parts.push("simple: false");
+      return g.each("notion.createPage({ " + parts.join(", ") + " })");
+    }
+    if (res === "page" && op === "get") return g.each("notion.getPage({ pageId: " + g.v(p.pageId ?? "") + simple + " })");
+    return todo("Notion " + res + "/" + op + " is not supported yet");
+  },
 };
+
+/** Compile n8n Notion propertiesUi.propertyValues into Notion API property objects. */
+function notionProperties(g: NodeGen): string {
+  const list: any[] = g.params.propertiesUi?.propertyValues ?? [];
+  if (!Array.isArray(list) || !list.length) return "{}";
+  const entries: string[] = [];
+  for (const pv of list) {
+    if (!pv || typeof pv.key !== "string") continue;
+    const i = pv.key.lastIndexOf("|");
+    const name = i === -1 ? pv.key : pv.key.slice(0, i);
+    const type = i === -1 ? "" : pv.key.slice(i + 1);
+    const rich = (v: string) => "[{ text: { content: " + v + " } }]";
+    let val: string | undefined;
+    switch (type) {
+      case "title":
+        val = "{ title: " + rich(g.v(pv.title ?? "")) + " }";
+        break;
+      case "rich_text":
+        if (pv.richText === false || pv.textContent !== undefined) val = "{ rich_text: " + rich(g.v(pv.textContent ?? "")) + " }";
+        else {
+          g.warn("Notion rich_text with formatted blocks is not supported yet (use plain text)");
+          continue;
+        }
+        break;
+      case "email":
+        val = "{ email: " + g.v(pv.emailValue ?? "") + " }";
+        break;
+      case "url":
+        val = "{ url: " + g.v(pv.urlValue ?? "") + " }";
+        break;
+      case "phone_number":
+        val = "{ phone_number: " + g.v(pv.phoneValue ?? "") + " }";
+        break;
+      case "number":
+        val = "{ number: " + g.v(pv.numberValue ?? 0) + " }";
+        break;
+      case "checkbox":
+        val = "{ checkbox: " + g.v(pv.checkboxValue ?? false) + " }";
+        break;
+      case "select":
+        val = pv.selectValue === "" || pv.selectValue == null ? "{ select: null }" : "{ select: { name: " + g.v(pv.selectValue) + " } }";
+        break;
+      case "status":
+        val = "{ status: { name: " + g.v(pv.statusValue ?? "") + " } }";
+        break;
+      case "multi_select": {
+        const ms = pv.multiSelectValue;
+        if (Array.isArray(ms)) val = "{ multi_select: [" + ms.map((x: unknown) => "{ name: " + g.v(x) + " }").join(", ") + "] }";
+        else if (typeof ms === "string" && !ms.includes("{{") && !ms.startsWith("=")) {
+          val = "{ multi_select: [" + ms.split(",").map((x: string) => x.trim()).filter(Boolean).map((x: string) => "{ name: " + JSON.stringify(x) + " }").join(", ") + "] }";
+        } else {
+          g.warn("Notion multi_select expressions are not supported yet");
+          continue;
+        }
+        break;
+      }
+      case "date":
+        val = "{ date: { start: " + g.v(pv.date ?? pv.dateStart ?? "") + " } }";
+        break;
+      default:
+        g.warn("Notion property type \"" + type + "\" is not supported yet");
+        continue;
+    }
+    entries.push(key(name) + ": " + val);
+  }
+  return entries.length ? "{ " + entries.join(", ") + " }" : "{}";
+}
 
 function openaiEnv(g: NodeGen) {
   g.env("OPENAI_API_KEY", "OpenAI API key");
