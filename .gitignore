@@ -1,0 +1,7 @@
+node_modules
+dist
+template/public
+.tmp
+coverage
+*.log
+.env

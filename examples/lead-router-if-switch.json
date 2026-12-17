@@ -1,0 +1,434 @@
+{
+  "name": "Lead Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0000006e-n8n2-4app-8000-000000000110",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "lead-router"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0000006f-n8n2-4app-8000-000000000111",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "00000070-n8n2-4app-8000-000000000112",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "00000071-n8n2-4app-8000-000000000113",
+              "name": "score",
+              "value": "={{ $json.body.score }}",
+              "type": "number"
+            },
+            {
+              "id": "00000072-n8n2-4app-8000-000000000114",
+              "name": "country",
+              "value": "={{ ($json.body.country || '').toUpperCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000073-n8n2-4app-8000-000000000115",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "00000074-n8n2-4app-8000-000000000116",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000075-n8n2-4app-8000-000000000117",
+      "name": "High score?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "00000076-n8n2-4app-8000-000000000118",
+                    "leftValue": "={{ $json.country }}",
+                    "rightValue": "US",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "us"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "00000077-n8n2-4app-8000-000000000119",
+                    "leftValue": "FR,DE,ES,IT,MA,NL,GB",
+                    "rightValue": "={{ $json.country }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "emea"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "00000078-n8n2-4app-8000-000000000120",
+      "name": "By region",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        620,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000079-n8n2-4app-8000-000000000121",
+              "name": "team",
+              "value": "us-sales",
+              "type": "string"
+            },
+            {
+              "id": "0000007a-n8n2-4app-8000-000000000122",
+              "name": "sla_hours",
+              "value": "4",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0000007b-n8n2-4app-8000-000000000123",
+      "name": "US sales",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        -250
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0000007c-n8n2-4app-8000-000000000124",
+              "name": "team",
+              "value": "emea-sales",
+              "type": "string"
+            },
+            {
+              "id": "0000007d-n8n2-4app-8000-000000000125",
+              "name": "sla_hours",
+              "value": "8",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0000007e-n8n2-4app-8000-000000000126",
+      "name": "EMEA sales",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0000007f-n8n2-4app-8000-000000000127",
+              "name": "team",
+              "value": "global-sales",
+              "type": "string"
+            },
+            {
+              "id": "00000080-n8n2-4app-8000-000000000128",
+              "name": "sla_hours",
+              "value": "24",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "00000081-n8n2-4app-8000-000000000129",
+      "name": "Global sales",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        840,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000082-n8n2-4app-8000-000000000130",
+              "name": "team",
+              "value": "nurture",
+              "type": "string"
+            },
+            {
+              "id": "00000083-n8n2-4app-8000-000000000131",
+              "name": "sla_hours",
+              "value": "72",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "00000084-n8n2-4app-8000-000000000132",
+      "name": "Nurture",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        620,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "00000085-n8n2-4app-8000-000000000133",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1060,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    tag: `${item.json.team}:${item.json.country || 'XX'}`,\n    routedAt: $now.toISO(),\n  },\n}));"
+      },
+      "id": "00000086-n8n2-4app-8000-000000000134",
+      "name": "Finalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "High score?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High score?": {
+      "main": [
+        [
+          {
+            "node": "By region",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nurture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "By region": {
+      "main": [
+        [
+          {
+            "node": "US sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EMEA sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Global sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "US sales": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EMEA sales": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global sales": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nurture": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Finalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

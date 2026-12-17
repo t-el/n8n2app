@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --brand: #ff6d5a;
+}
+.json .k { color: #7c3aed; }
+.json .s { color: #059669; }
+.json .n { color: #d97706; }
+.json .b { color: #2563eb; }
+.json .z { color: #6b7280; }
+.dark .json .k { color: #c4b5fd; }
+.dark .json .s { color: #6ee7b7; }
+.dark .json .n { color: #fcd34d; }
+.dark .json .b { color: #93c5fd; }

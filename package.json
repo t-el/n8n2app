@@ -1,0 +1,83 @@
+{
+  "name": "n8n2app",
+  "version": "0.1.0",
+  "description": "Turn any n8n workflow into a standalone, deployable app — no n8n server required.",
+  "keywords": [
+    "n8n",
+    "automation",
+    "workflow",
+    "cli",
+    "codegen",
+    "typescript",
+    "self-hosted",
+    "no-code",
+    "hono",
+    "low-code"
+  ],
+  "license": "MIT",
+  "author": "Taha Elkarroumy (https://github.com/t-el)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/t-el/n8n2app.git"
+  },
+  "homepage": "https://github.com/t-el/n8n2app#readme",
+  "bugs": "https://github.com/t-el/n8n2app/issues",
+  "type": "module",
+  "bin": {
+    "n8n2app": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "template",
+    "!template/ui/node_modules",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && npm run build:ui",
+    "build:ui": "vite build --config template/ui/vite.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude test/e2e.test.ts",
+    "test:e2e": "vitest run test/e2e.test.ts",
+    "test:all": "vitest run",
+    "demo": "node scripts/make-demo-svg.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "picocolors": "^1.1.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/luxon": "^3.4.2",
+    "@types/node": "^20.17.10",
+    "@types/node-cron": "^3.0.11",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "cron-parser": "^4.9.0",
+    "hono": "^4.6.14",
+    "luxon": "^3.5.0",
+    "node-cron": "^3.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}

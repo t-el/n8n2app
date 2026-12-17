@@ -1,0 +1,289 @@
+{
+  "name": "GitHub Issue Digest",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "0000008f-n8n2-4app-8000-000000000143",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000090-n8n2-4app-8000-000000000144",
+              "name": "repo",
+              "value": "n8n-io/n8n",
+              "type": "string"
+            },
+            {
+              "id": "00000091-n8n2-4app-8000-000000000145",
+              "name": "maxIssues",
+              "value": "5",
+              "type": "number"
+            },
+            {
+              "id": "00000092-n8n2-4app-8000-000000000146",
+              "name": "label",
+              "value": "bug",
+              "type": "string"
+            },
+            {
+              "id": "00000093-n8n2-4app-8000-000000000147",
+              "name": "githubToken",
+              "value": "ghp_replace_me",
+              "type": "string"
+            },
+            {
+              "id": "00000094-n8n2-4app-8000-000000000148",
+              "name": "slackWebhookSecret",
+              "value": "xoxb-replace-me",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000095-n8n2-4app-8000-000000000149",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{ $('Config').item.json.repo }}/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "={{ $node[\"Config\"].json.maxIssues }}"
+            },
+            {
+              "name": "labels",
+              "value": "={{ $('Config').first().json.label }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').first().json.githubToken }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "00000096-n8n2-4app-8000-000000000150",
+      "name": "Fetch issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 2,
+        "options": {}
+      },
+      "id": "00000097-n8n2-4app-8000-000000000151",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000098-n8n2-4app-8000-000000000152",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "00000099-n8n2-4app-8000-000000000153",
+              "name": "url",
+              "value": "={{ $json.html_url }}",
+              "type": "string"
+            },
+            {
+              "id": "0000009a-n8n2-4app-8000-000000000154",
+              "name": "author",
+              "value": "={{ $json.user.login }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0000009b-n8n2-4app-8000-000000000155",
+      "name": "Format",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "0000009c-n8n2-4app-8000-000000000156",
+      "name": "Throttle",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        100
+      ],
+      "webhookId": "wait-1"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "issues",
+        "options": {}
+      },
+      "id": "0000009d-n8n2-4app-8000-000000000157",
+      "name": "Collect",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const issues = $input.first().json.issues;\nreturn [{ json: { repo: $('Config').first().json.repo, count: issues.length, text: issues.map(i => `• ${i.title} (@${i.author})`).join('\\n') } }];"
+      },
+      "id": "0000009e-n8n2-4app-8000-000000000158",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch issues": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Collect",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format": {
+      "main": [
+        [
+          {
+            "node": "Throttle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Throttle": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
